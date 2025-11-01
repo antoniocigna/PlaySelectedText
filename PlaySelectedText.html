@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+   <head>
+      <meta charset="UTF-8" />
+      <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>Play Selected Text</title>
+	  <!--   Antonio Cigna 2025            -->
+	  
+   </head> 
+<body>
+
+<h2>legge nella lingua desiderata qualsiasi porzione testo </h2>
+
+<div>
+	<ol>
+		<li>scegli la lingua e la voce dello speaker</li>  
+		<li>copia e incolla nel riquadro blu qualsiasi testo nella lingua desiderata.</li>
+		<li><b>seleziona</b> col mouse la porzione di testo da far leggere e continuando a tenere il tasto del mouse schiacciato, <br>
+			premi il tasto <b>ALT</b>  e mantenendolo premuto lascia libero il mouse (prima rilascia il tasto del mouse e poi il tasto alt). 
+   </ol>
+	
+</div>
+
+<div style="border:2px solid black; text-align:center;width:50%;">
+	<b>Se necessario cambia la lingua dello speaker</b>
+	<br>
+            <select id="id_voices" onchange="mouse_get_oneLangVoice(this)">    
+			</select>
+</div>
+
+<br>
+
+	
+<textarea onmouseup="isKeyPressed(event)" style="width:50%;border:2px solid blue;" rows="20" placeholder="scrivi o incolla qui il testo desiderato"></textarea>
+	
+
+
+<script>
+"use strict";
+/* jshint esversion:  8 */
+/* jshint strict: true  */
+/* jshint undef: true, unused: true */
+/* jshint varstmt: true */
+/* jshint asi: true     */
+//=================================================
+let voices = [];
+let myVoice                  = "";
+let selected_voice_ix        = 0;
+let selected_voiceLangRegion = ""
+let selected_voiceLang2      = "";
+let selected_voiceName       = "";
+
+//======================================	
+load_all_voices();
+//===========================================================
+function playTheText(text) {
+	
+	const utterance = new SpeechSynthesisUtterance(text);
+
+	if (voices.length > 0) {
+		utterance.voice = voices[selected_voice_ix];
+	} else {
+		console.log('Voices not ready yet!');
+	}
+	window.speechSynthesis.speak(utterance);
+	
+}
+
+//----------------------------------------------------
+
+function mouse_speak() {
+	const text = document.getElementById('textInput').value;
+	const utterance = new SpeechSynthesisUtterance(text);
+
+	if (voices.length > 0) {
+		utterance.voice = voices[selected_voice_ix];
+	} else {
+		console.log('Voices not ready yet!');
+	}
+	window.speechSynthesis.speak(utterance);
+} // end of mouse_speak
+
+//==============================
+
+function mouse_get_oneLangVoice(this1) {
+	let ix = -1;
+	if (typeof this1 == "object") {
+		ix = this1.value;
+	} else {
+		ix = this1
+	}
+
+	let langRegion = "";
+	try {
+		langRegion = voices[ix].lang
+	} catch (e1) {
+		console.log("ERRORE voice in langRegion")
+		return
+	}	
+
+	myVoice = voices[ix].lang + " " + voices[ix].name;
+	selected_voice_ix = ix;
+	selected_voiceLangRegion = voices[ix].lang
+	selected_voiceLang2 = selected_voiceLangRegion.substr(0, 2);
+	selected_voiceName = voices[ix].name
+	/**
+	document.getElementById("id_ext_language").innerHTML = "" +
+		"selected_voice_ix =" + selected_voice_ix + " selected_voiceLangRegion=" + selected_voiceLangRegion +
+		" selected_voiceLang2=" + selected_voiceLang2 + " selected_voiceName=" + selected_voiceName;
+	***/
+} // end of mouse_get_oneLangVoice
+
+//------------------------------------------------------------------------
+
+function toBeRunAfterGotVoices() {	
+	if (voices.length < 1) return;
+	voices.sort(
+		function(a, b) {
+			return ((a.lang + a.name) > (b.lang + b.name)) ? 1 : -1;
+		}
+	);
+	//------------------	   
+	let pLang2 = "";
+	let pLang4 = "";
+	let numL2 = 0;
+	let numL4 = 0;
+	let langName;
+	let ixSele = -1;
+	let sele_str = "";	
+	let swSele = false;
+	let voice_name = "";
+	let ixPrevFound = 0;
+	let lang = "";
+	//--------------
+	for (let z1 = 0; z1 < voices.length; z1++) {
+		swSele = false;
+		lang = voices[z1].lang;
+		let lang2 = lang.substr(0, 2);
+		if (lang != pLang4) {
+			//console.log(lang);
+			numL4++;
+			if (lang2 != pLang2) {				
+				langName = get_languageName(lang).split("-")[0].trim();				
+				numL2++;
+				sele_str += '   </optgroup> \n';
+				sele_str += '   <optgroup label="' + lang2 + ' ' + langName + '"> \n';
+			}
+		}		
+
+		voice_name = voices[z1].name;
+
+		if ((ixSele == z1) || (ixPrevFound == z1)) {
+			sele_str += '      <option value="' + z1 + '" selected>' + lang + " " + voice_name + '</option> \n';
+		} else {
+			sele_str += '      <option value="' + z1 + '">' + lang + " " + voice_name + '</option> \n';
+		}
+		pLang4 = lang;
+		pLang2 = lang2;
+	} // end for 1
+	//----
+	pLang4 = lang;
+	sele_str += '   </optgroup> \n';
+
+	let voiceSelect = document.getElementById("id_voices");
+	voiceSelect.innerHTML     = sele_str;	
+	voiceSelect.selectedIndex = ixPrevFound
+	selected_voice_ix         = ixPrevFound;
+	selected_voiceLangRegion  = voices[ixPrevFound].lang
+	selected_voiceLang2       = selected_voiceLangRegion.substr(0, 2);
+	selected_voiceName        = voices[ixPrevFound].name
+
+	mouse_get_oneLangVoice(voiceSelect);	
+
+} // end of toBeRunAfterGotVoices()
+
+//------------------------------------
+function get_languageName(en_GB) {
+	let myLang = "en";
+	let local_language = navigator.language;
+	if (local_language) {
+		myLang = local_language; // .substr(0,2);
+		//console.log("local language '" + myLang + "'");
+	}
+	let parm_lang = (myLang.split("-")[0]).trim().toLowerCase();
+	let myLocalLanguage = parm_lang;
+
+	let la = (en_GB + "--").replaceAll("_", "-").split("-");
+	let id_lang = la[0];
+	let id_country = la[1];
+
+	if (myLocalLanguage == "xx") {
+		myLocalLanguage = "en";
+	}
+	id_lang = ("" + id_lang).trim().toLowerCase();
+	id_country = ("" + id_country).trim().toUpperCase();
+	const countryExt = new Intl.DisplayNames([myLocalLanguage], {
+		type: 'region'
+	});
+	const languageExt = new Intl.DisplayNames([myLocalLanguage], {
+		type: 'language'
+	});
+	let r_lang = "";
+	let r_country = "";
+	if (id_lang != "") r_lang = languageExt.of(id_lang);
+	if (id_country != "") r_country = countryExt.of(id_country);
+	r_lang = r_lang.substr(0, 1).toUpperCase() + r_lang.substr(1);
+	r_country = r_country.substr(0, 1).toUpperCase() + r_country.substr(1);
+
+	return r_lang + " - " + r_country;
+
+} // end of get_languageName
+//=====================
+
+function load_all_voices() {
+	let numLoadVoiceIteration = 0;
+	//---------------------------------
+	function voices_load_ok(voices) {		
+		let numLocal =0;
+		let numRemote =0;
+		for(let g=0; g < voices.length; g++) {
+			if (voices[g].localService) {
+				numLocal ++;
+			} else {
+				numRemote++;
+			}
+		}
+		//----------
+		
+		if ((numLocal < 1) || (numRemote < 1)) {
+			if (numLoadVoiceIteration < 2) {
+				numLoadVoiceIteration++ ;
+				setTimeout(load_all_voices, 500);
+			} else {
+				// too many unsuccessful attempts, get what there is; 
+				toBeRunAfterGotVoices() // use_the_voices();
+			}
+		} else {   
+			toBeRunAfterGotVoices() // use_the_voices();
+		}
+	} // end of load_ok
+	//---------------------------------
+	function voices_load_error(error) {
+		console.log("error in loading voices ", error); 
+	}
+	//---------------------------------
+	const allVoicesObtained = new Promise(
+					function(resolve, reject) {
+						  voices = window.speechSynthesis.getVoices();
+						  if (voices.length !== 0) {
+							resolve(voices);
+						  } else {
+							window.speechSynthesis.addEventListener("voiceschanged", function() {
+							  voices = window.speechSynthesis.getVoices();
+							  resolve(voices);
+							});
+						  }
+					}
+			);
+	allVoicesObtained.then(
+		function(voices) { voices_load_ok(voices);   },
+		function(error)  { voices_load_error(error);}
+	);
+	//----------------------------------
+	
+} // end of load_all_voices()
+//---------------------------------------
+
+function isKeyPressed(event) {
+  let text = "";
+  if (event.altKey) {
+    text = "The Alt key was pressed!";
+	getSelectedText("abc")
+  } else {
+    text = "The Alt key was NOT pressed!";
+  } 
+}
+//--------------------------------------------------
+// Function to get the Selected Text
+function getSelectedText() {
+	var selectedText = '';
+
+	// window.getSelection
+	if (window.getSelection) {
+		selectedText = window.getSelection();
+	}
+	// document.getSelection
+	else if (document.getSelection) {
+		selectedText = document.getSelection();
+	}
+	// document.selection
+	else if (document.selection) {
+		selectedText =
+			document.selection.createRange().text;
+	} else return;
+	
+	let toPlayTxt = selectedText.toString();
+	console.log("PLAY ", toPlayTxt)
+	
+	playTheText(toPlayTxt);
+	
+} // end of getSelectedText
+//--------------------------------------------------------------
+
+</script>
+
+</body>
+
+</html>
